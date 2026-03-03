@@ -1,5 +1,8 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import gravatar from 'gravatar';
+import path from 'path';
+import fs from 'fs/promises';
 
 import HttpError from '../helpers/HttpError.js';
 import { User } from '../models/User.js';
@@ -23,7 +26,13 @@ export const register = async (req, res, next) => {
     }
 
     const hashPassword = await bcrypt.hash(password, 10);
-    const user = await User.create({ email, password: hashPassword });
+    const avatarURL = gravatar.url(email, { s: '250', d: 'retro' }, true);
+
+    const user = await User.create({
+      email,
+      password: hashPassword,
+      avatarURL,
+    });
 
     res.status(201).json({
       user: {
@@ -105,6 +114,36 @@ export const updateSubscription = async (req, res, next) => {
       email: user.email,
       subscription: user.subscription,
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateAvatar = async (req, res, next) => {
+  try {
+    const { id } = req.user;
+
+    if (!req.file) {
+      throw HttpError(400, 'Avatar file is required');
+    }
+
+    const user = await User.findByPk(id);
+    if (!user) {
+      throw HttpError(401, 'Not authorized');
+    }
+
+    const { path: tempPath, originalname } = req.file;
+    const ext = path.extname(originalname) || '.jpg';
+    const fileName = `${id}_${Date.now()}${ext}`;
+    const avatarsDir = path.resolve('public', 'avatars');
+    const finalPath = path.join(avatarsDir, fileName);
+
+    await fs.rename(tempPath, finalPath);
+
+    const avatarURL = `/avatars/${fileName}`;
+    await user.update({ avatarURL });
+
+    res.status(200).json({ avatarURL });
   } catch (error) {
     next(error);
   }

@@ -2,6 +2,7 @@ import express from 'express';
 
 import validateBody from '../helpers/validateBody.js';
 import authenticate from '../middlewares/authenticate.js';
+import upload from '../middlewares/upload.js';
 import {
   registerSchema,
   loginSchema,
@@ -13,6 +14,7 @@ import {
   logout,
   current,
   updateSubscription,
+  updateAvatar,
 } from '../controllers/authControllers.js';
 
 const authRouter = express.Router();
@@ -29,5 +31,7 @@ authRouter.patch(
   validateBody(subscriptionSchema),
   updateSubscription
 );
+
+authRouter.patch('/avatars', authenticate, upload.single('avatar'), updateAvatar);
 
 export default authRouter;
