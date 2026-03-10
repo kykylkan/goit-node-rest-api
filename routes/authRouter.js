@@ -7,6 +7,7 @@ import {
   registerSchema,
   loginSchema,
   subscriptionSchema,
+  resendVerifyEmailSchema,
 } from '../schemas/authSchemas.js';
 import {
   register,
@@ -15,11 +16,16 @@ import {
   current,
   updateSubscription,
   updateAvatar,
+  verifyEmail,
+  resendVerifyEmail
 } from '../controllers/authControllers.js';
 
 const authRouter = express.Router();
 
 authRouter.post('/register', validateBody(registerSchema), register);
+authRouter.get('/verify/:verificationToken', verifyEmail);
+authRouter.post('/verify', validateBody(resendVerifyEmailSchema), resendVerifyEmail);
+
 authRouter.post('/login', validateBody(loginSchema), login);
 authRouter.post('/logout', authenticate, logout);
 authRouter.get('/current', authenticate, current);
